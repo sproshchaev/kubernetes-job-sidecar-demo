@@ -1,0 +1,69 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: regular-helper
+  labels:
+    demo: job-sidecar
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        demo: job-sidecar
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: worker
+          image: busybox:1.37.0
+          command: [sh, -c, "echo export-finished"]
+        - name: helper
+          image: busybox:1.37.0
+          command: [sleep, "3600"]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: native-helper
+  labels:
+    demo: job-sidecar
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        demo: job-sidecar
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: helper
+          image: busybox:1.37.0
+          restartPolicy: Always
+          command: [sleep, "3600"]
+      containers:
+        - name: worker
+          image: busybox:1.37.0
+          command: [sh, -c, "echo export-finished"]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: waiting-worker
+  labels:
+    demo: job-sidecar
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        demo: job-sidecar
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: helper
+          image: busybox:1.37.0
+          restartPolicy: Always
+          command: [sleep, "3600"]
+      containers:
+        - name: worker
+          image: busybox:1.37.0
+          command: [sh, -c, "echo waiting-for-upstream && exec sleep 3600"]

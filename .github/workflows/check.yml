@@ -1,0 +1,21 @@
+name: Check
+
+on: [push]
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Kubernetes tools
+        run: |
+          curl -fsSLo kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+          curl -fsSLO https://dl.k8s.io/release/v1.37.0/bin/linux/amd64/kubectl
+          curl -fsSLO https://dl.k8s.io/release/v1.37.0/bin/linux/amd64/kubectl.sha256
+          echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
+          sudo install kind kubectl /usr/local/bin/
+          kind version
+          kubectl version --client
+      - name: Compare observed states with expected states
+        run: ./run.sh
