@@ -13,7 +13,8 @@ def describe:
   | $objects[] | select(.kind == "Job") as $job
   | $objects[]
   | select(.kind == "Pod")
-  | select(any(.metadata.ownerReferences[]?; .uid == $job.metadata.uid))
+  | select(any(.metadata.ownerReferences[]?;
+      .uid == $job.metadata.uid and .kind == "Job" and .controller == true))
   | state(.status.containerStatuses; "worker") as $worker
   | state(.status.initContainerStatuses; "helper") as $init_helper
   | state(.status.containerStatuses; "helper") as $regular_helper
