@@ -1,4 +1,4 @@
-job | pod | worker | helper | helper-section | active | succeeded | Complete
-native-helper | Succeeded | exit=0 | Terminated | initContainers | 0 | 1 | true
-regular-helper | Running | exit=0 | Running | containers | 1 | 0 | false
-waiting-worker | Running | Running | Running | initContainers | 1 | 0 | false
+job | pod | worker | helper | helper-section | helper-restartPolicy | active | succeeded | Complete
+native-helper | Succeeded | exit=0 | Terminated | initContainers | Always | 0 | 1 | true
+regular-helper | Running | exit=0 | Running | containers | - | 1 | 0 | false
+waiting-worker | Running | Running | Running | initContainers | Always | 1 | 0 | false

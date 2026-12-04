@@ -7,7 +7,7 @@ def describe:
   else .waiting.reason // "Unknown"
   end;
 
-["job", "pod", "worker", "helper", "helper-section", "active", "succeeded", "Complete"],
+["job", "pod", "worker", "helper", "helper-section", "helper-restartPolicy", "active", "succeeded", "Complete"],
 (
   .items as $objects
   | $objects[] | select(.kind == "Job") as $job
@@ -25,6 +25,8 @@ def describe:
        | if has("terminated") then "Terminated" else describe end),
       (if any(.spec.initContainers[]?; .name == "helper") then "initContainers"
        else "containers" end),
+      (first((.spec.initContainers[]?, .spec.containers[]?)
+        | select(.name == "helper") | .restartPolicy) // "-"),
       ($job.status.active // 0),
       ($job.status.succeeded // 0),
       any($job.status.conditions[]?; .type == "Complete" and .status == "True")

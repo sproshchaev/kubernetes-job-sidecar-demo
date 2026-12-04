@@ -29,6 +29,7 @@
 
 - `jobs.yaml` — три Job с одним worker и одним helper на Pod.
 - `report.jq` — строит отчет по объектам, которые вернул API.
+- `inspect-job.sh` — читает Job и его Pod с проверкой UID владельца.
 - `expected.txt` — эталон состояний.
 - `run.sh` — создает отдельный кластер kind, проверяет результат и удаляет кластер.
 
@@ -46,21 +47,29 @@
 ./run.sh
 ```
 
-Скрипт печатает таблицу после сверки с эталоном. Несовпадение дает код выхода 1.
+Скрипт печатает таблицу после сверки с эталоном. Несовпадение дает код выхода 1. При ошибке после создания кластера скрипт пишет состояния объектов, события и логи в stderr перед очисткой. В CI они доступны в журнале запуска.
 
 ## 5. Использование
 
-| Job | Фаза Pod | Worker | Helper | Секция манифеста | Active | Succeeded | Complete |
-| --- | --- | --- | --- | --- | ---: | ---: | --- |
-| `native-helper` | `Succeeded` | `exit=0` | `Terminated` | `initContainers` | 0 | 1 | true |
-| `regular-helper` | `Running` | `exit=0` | `Running` | `containers` | 1 | 0 | false |
-| `waiting-worker` | `Running` | `Running` | `Running` | `initContainers` | 1 | 0 | false |
+| Job | Фаза Pod | Worker | Helper | Секция helper | Политика helper | Active | Succeeded | Есть `Complete=True`? |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | --- |
+| `native-helper` | `Succeeded` | `exit=0` | `Terminated` | `initContainers` | `Always` | 0 | 1 | true |
+| `regular-helper` | `Running` | `exit=0` | `Running` | `containers` | — | 1 | 0 | false |
+| `waiting-worker` | `Running` | `Running` | `Running` | `initContainers` | `Always` | 1 | 0 | false |
 
-`Complete=true` означает, что у Job есть условие `Complete` со статусом `True`. Отсутствующие счетчики выводятся как нули. В двух сценариях с кодом выхода 0 worker печатает `export-finished`, в сценарии ожидания — `waiting-for-upstream`.
+Последняя колонка отвечает, есть ли у Job условие `Complete` со статусом `True`. Отсутствующие счетчики выводятся как нули. В двух сценариях с кодом выхода 0 worker печатает `export-finished`, в сценарии ожидания — `waiting-for-upstream`.
+
+Для разбора существующего Job проверьте текущий контекст kubectl и укажите namespace и имя задачи.
+
+```bash
+./inspect-job.sh default regular-helper
+```
+
+В JSON-выводе есть UID Job и каждого принадлежащего ему Pod, условия Job, политика и состояния контейнеров. Скрипт сначала отбирает Pod по стандартной метке Job, затем сверяет UID контроллера. Чтение двух ресурсов происходит отдельными запросами.
 
 ## 6. Ограничения
 
-Стенд проверяет одну попытку Job с одним Pod. Worker печатает маркер вместо записи настоящей выгрузки. Helper имитирует фоновый процесс. Код выхода helper при остановке не входит в эталон.
+Стенд проверяет наблюдаемое состояние каждого Job с одним Pod. Worker печатает маркер вместо записи настоящей выгрузки. Помощник и ожидающий worker выполняют конечную команду `sleep 3600`. Состояния в таблице сняты до истечения этого интервала. Код выхода helper при остановке не входит в эталон.
 
 ## 7. Лицензия
 
